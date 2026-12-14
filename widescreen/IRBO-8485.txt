@@ -1,0 +1,41 @@
+# Pokemon Black Version (USA, Europe) (NDSi Enhanced) - game code IRBO, header CRC 8485
+# 16:10 widescreen for TWiLight Menu++ (3DS, Luma3DS, TwlBg with TWPatch's 384x240 widescreen)
+#
+# Every line pair is "write if the expected value is there" (Action Replay):
+#   9XXXXXXX 0000VVVV  if u16 at XXXXXXX == VVVV
+#   1XXXXXXX 0000VVVV  write u16 VVVV to XXXXXXX
+#   D2000000 00000000  end if
+# Aspect ratios are fx32 (1.0 = 0x1000): 0x1555 = 4:3, 0x199A = 1.6 = 16:10, x1.2 overall.
+# The 3DS shows the 256x192 frame 384 pixels wide, so the 3D world keeps its proportions
+# and you see 20% more of it to the left and right. 2D layers (text boxes, menus, sprites
+# drawn without the 3D camera) are stretched by the same 1.2x.
+
+# Field camera already in use (heap copy, from TWiLight Menu++'s IRBO-8485.bin).
+# Tested: widens the overworld and indoor maps.
+92282308 00001555
+12282308 0000199A
+D2000000 00000000
+
+# Field camera literal, overlay 21 (call at 0x02188FB2) (from TWiLight Menu++'s IRBO-8485.bin)
+92188FFC 00001555
+12188FFC 0000199A
+D2000000 00000000
+
+# Second field camera literal, overlay 21 (call at 0x021C1B7A), set up by
+# 0x021C1AF4, which overlay 21 calls at 0x0218857E. Found by static analysis: it is the
+# aspect argument of the same camera-create call as the code above, but none of the tested
+# scenes built this camera, so its effect is UNTESTED. Delete these 3 lines to leave it out.
+# Overlays 16, 93, 99, 110, 114, 172, 203, 208 and 217 map other data here; none holds
+# 0x1555 at this address.
+921C1BF0 00001555
+121C1BF0 0000199A
+D2000000 00000000
+
+# Battle camera literal, overlay 94 (call at 0x021F6E80, 26 deg FOV, aspect 1.35 -> 1.62)
+# Without this, battles stay 4:3 and look horizontally stretched on the wide screen.
+# Tested: read when a battle starts; the battle stage is widened (the Pokemon sprites and
+# HUD are 2D and stay 1.2x wide).
+# Overlays 97, 112, 135 and 215 map other data here; none holds 0x159A.
+921F6EB8 0000159A
+121F6EB8 000019EC
+D2000000 00000000

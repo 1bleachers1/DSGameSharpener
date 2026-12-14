@@ -1,0 +1,84 @@
+{
+ "name": "DSGameSharpener widescreen 1.5x (area)",
+ "pattern": "011011",
+ "length": 6,
+ "scale": 1.5,
+ "one": 16384,
+ "taps": [
+  [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   8192,
+   16384,
+   0,
+   8192,
+   16384
+  ],
+  [
+   16384,
+   8192,
+   0,
+   16384,
+   8192,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ]
+ ],
+ "design": {
+  "sigma": 0.25,
+  "ringing_penalty": 0.05,
+  "frames": [
+   "battle_bottom.png",
+   "battle_normal_top.png",
+   "battle_wide_top.png",
+   "bedroom_bottom.png",
+   "bedroom_normal_top.png",
+   "bedroom_wide_top.png",
+   "dialogue_bottom.png",
+   "dialogue_normal_top.png",
+   "dialogue_wide_top.png",
+   "downstairs_bottom.png",
+   "downstairs_normal_top.png",
+   "downstairs_wide_top.png",
+   "messyroom_bottom.png",
+   "messyroom_normal_top.png",
+   "messyroom_wide_top.png",
+   "title_bottom.png",
+   "title_normal_top.png",
+   "title_wide_top.png",
+   "town_bottom.png",
+   "town_normal_top.png",
+   "town_wide_top.png"
+  ]
+ }
+}

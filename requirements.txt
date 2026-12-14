@@ -1,0 +1,5 @@
+numpy
+Pillow
+# Optional, for the test suite (tests/): pytest, and unicorn to emulate TwlBg's widescreen payload
+# pytest
+# unicorn

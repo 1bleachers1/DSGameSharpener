@@ -1,0 +1,78 @@
+{
+ "name": "DSGameSharpener sharp 1.25x",
+ "pattern": "01111",
+ "length": 5,
+ "scale": 1.25,
+ "one": 16384,
+ "taps": [
+  [
+   0,
+   -16,
+   -112,
+   -224,
+   0
+  ],
+  [
+   0,
+   0,
+   -224,
+   -480,
+   0
+  ],
+  [
+   0,
+   3600,
+   8528,
+   13504,
+   16384
+  ],
+  [
+   16384,
+   13504,
+   8528,
+   3600,
+   0
+  ],
+  [
+   0,
+   -480,
+   -224,
+   0,
+   0
+  ],
+  [
+   0,
+   -224,
+   -112,
+   -16,
+   0
+  ]
+ ],
+ "design": {
+  "sigma": 0.25,
+  "ringing_penalty": 0.05,
+  "frames": [
+   "battle_bottom.png",
+   "battle_normal_top.png",
+   "battle_wide_top.png",
+   "bedroom_bottom.png",
+   "bedroom_normal_top.png",
+   "bedroom_wide_top.png",
+   "dialogue_bottom.png",
+   "dialogue_normal_top.png",
+   "dialogue_wide_top.png",
+   "downstairs_bottom.png",
+   "downstairs_normal_top.png",
+   "downstairs_wide_top.png",
+   "messyroom_bottom.png",
+   "messyroom_normal_top.png",
+   "messyroom_wide_top.png",
+   "title_bottom.png",
+   "title_normal_top.png",
+   "title_wide_top.png",
+   "town_bottom.png",
+   "town_normal_top.png",
+   "town_wide_top.png"
+  ]
+ }
+}

@@ -1,0 +1,14 @@
+__pycache__/
+.pytest_cache/
+*.pyc
+
+# Never commit game or console data: ROMs, saves, savestates, and TwlBg (Nintendo code).
+*.nds
+*.dsi
+*.srl
+*.sav
+*.dsv
+*.dst
+*.ds[0-9]
+*.cxi
+*.cia
