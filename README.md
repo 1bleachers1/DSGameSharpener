@@ -16,7 +16,7 @@ resolution (400×240 top, 320×240 bottom).*
 |---|---|
 | **Sharp scaler kernel** | Replaces the filter the 3DS uses to enlarge DS games. It is designed by optimisation against real game frames and a model of the eye, within the scaler hardware's rules. |
 | **Sharp widescreen** | TWPatch's 384×240 widescreen mode enlarges the picture with nearest neighbour, so every other DS pixel is doubled. DSGameSharpener replaces that with exact area coverage: every DS pixel is exactly 1.5 screen pixels wide. |
-| **Pokémon Black widescreen codes** | Codes that widen the game's 3D cameras, so the wider picture shows more of the world: TWiLight Menu++'s two overworld codes, plus a new battle code and a second overworld camera (untested). |
+| **Pokémon Black widescreen codes** | Codes that widen the game's 3D cameras, so the wider picture shows more of the world: TWiLight Menu++'s two overworld codes, plus a new battle code and a second overworld camera (untested). A new sprite fix keeps the Pokémon and trainers in battle from looking stretched. |
 | **TwlBg patcher** | Puts the new kernels into the `TwlBg.cxi` that TWPatch makes on your own console. |
 | **Tools** | Design and score kernels, preview any DS screenshot as a 3DS would show it, and find camera codes for other games. |
 
@@ -163,24 +163,43 @@ DSGameSharpener's part:
 * the horizontal 1.5× uses area coverage instead of TWPatch's nearest neighbour (same 32
   bytes of the widescreen payload, rewritten);
 * the vertical 1.25× and the bottom screen use the sharp kernel;
-* `widescreen/IRBO-8485.bin` widens Pokémon Black's cameras:
+* `widescreen/IRBO-8485.bin` widens Pokémon Black's cameras and keeps its battle sprites in shape:
 
-| Code | Camera | Status |
+| Code | Does | Status |
 |---|---|---|
 | `92282308` | overworld camera in use (from TWiLight Menu++) | tested: widens the overworld and indoor maps |
 | `92188FFC` | overworld camera setup (from TWiLight Menu++) | used when the overworld camera is created |
 | `921C1BF0` | a second camera set up with the overworld | found by static analysis; no tested scene used it |
 | `921F6EB8` | battle camera (new) | tested: battles are widened |
+| `E2005060`, `52015070` | battle sprites (new): squeezes the Pokémon and trainer sprites back to their shape | tested: 1/1.2 as wide, standing in the same place |
 
-Each code only writes if the expected value is at that address, because many overlays
-share these addresses.
+The camera codes only write if the expected value is at that address, because many
+overlays share these addresses. The sprite fix writes a 40-byte routine over an unused
+text string in the game's main code, and hooks it in only where the original instructions
+are.
 
-![Battle: stock 3DS (left) and widescreen (right)](docs/img/screens_battle.png)
+![Battle as the 3DS shows it: 4:3, widescreen without the sprite fix, widescreen with it](docs/img/battle_sprites.png)
 
-**What stays stretched.** Anything the game draws in 2D rather than through its 3D camera
-is shown 1.2× wider: text boxes, menus, the battle HUD, and the Pokémon sprites in battle.
-Scenes whose cameras these codes don't cover, such as the title screen, are stretched too.
-The bottom screen has no widescreen mode.
+*Left: 4:3. Middle: widescreen with the camera codes alone: the stage is wider and in
+proportion, but Tepig and Snivy are 1.2× too wide. Right: with the sprite fix. All three
+through the scaler model with DSGameSharpener's kernels.*
+
+**Why the sprites needed their own fix.** In the normal battle view the game draws the
+Pokémon and trainers with a fixed 2D projection (one unit per pixel), at positions it takes
+from the battle camera. The wider camera moves them to the right places but leaves them
+4:3-wide, so the 3DS shows them 1.2× too wide. In close-ups the game places them in the 3D
+world instead, where the wider camera already narrows them. The fix adds a horizontal
+scale of 1/1.2 to each sprite's matrix, right after its position, so it shrinks around the
+point it stands on, rotations and animations included. It does this only in the 2D view,
+and only while the 3D picture is on the top screen (the 3DS doesn't stretch the bottom
+one). Source: `widescreen/IRBO-8485-sprites.s`. It works on any sprite the game's animated
+sprite system draws in its 2D view, so outside battles it may affect other scenes that use
+it; the Pokémon summary screen (bottom screen, 3D placement) is unaffected.
+
+**What stays stretched.** Anything else the game draws in 2D rather than through its 3D
+camera is shown 1.2× wider: text boxes, menus, the battle HUD, the trainer portraits before
+a battle. Scenes whose cameras these codes don't cover, such as the title screen, are
+stretched too. The bottom screen has no widescreen mode.
 
 ## Install on a 3DS
 
@@ -265,6 +284,15 @@ battle code has to be active when a battle starts, because the battle camera is 
 then. The second overworld camera (0x021C1BF0) is built by a function that never ran in the
 tested scenes, so its effect is not confirmed.
 
+The sprite fix came from logging the DS's 3D geometry commands in DeSmuME during a battle,
+which led to the code that builds each sprite's matrix (0x02015062–0x02015172 in the main
+binary) and its 2D/3D switch. It was tested by playing the same battle inputs with the
+camera codes alone, with the fix, and with the fix's factor set to 1.0. With 1.0, every
+frame is identical to the camera codes alone, so the hook changes nothing else. With 1/1.2,
+the 47 of 72 sampled frames that show sprites in the 2D view change and the close-ups
+don't; Snivy goes from 36 to 30 pixels wide with its centre unchanged, Tepig from 59 to 49,
+and the trainers likewise.
+
 ## Tools
 
 | Command | What it does |
@@ -280,7 +308,7 @@ tested scenes, so its effect is not confirmed.
 `kernels/` also has the tables as text matrices (`matrix_*.txt`, the format of profi200's
 `lgyFbScaler` tool) and as a C header (`twpatch_kernels.h`, TWPatch's table layout).
 
-The tests need pytest (`pip install pytest`; `unicorn` too for the widescreen payload test):
+The tests need pytest (`pip install pytest`; `unicorn` too for the tests that run ARM code):
 
 ```bash
 python3 -m pytest tests
@@ -290,7 +318,10 @@ They check the scaler model against profi200's C++ model, the hardware rules of 
 kernel, the BLZ compressor (in its own decoder, an in-place 3DS-style decoder and TWPatch's
 layout), and the TwlBg patcher on synthetic files. A stand-in for TWPatch's widescreen
 payload (`tests/fixtures/wide_standin.s`), with DSGameSharpener's change applied, runs on
-an emulated ARM11, and the test reads back the scaler registers it programs.
+an emulated ARM11, and the test reads back the scaler registers it programs. For the
+Pokémon Black codes, they check that the `.bin` matches the text file, and run the battle
+sprite routine inside the hooked game instructions on an emulated ARM: in the 2D view on
+the top screen, on the bottom screen, and in the 3D view.
 
 ## Limits
 
@@ -302,9 +333,14 @@ an emulated ARM11, and the test reads back the scaler registers it programs.
 * The patcher expects a file made by TWPatch, with exactly one known table.
 * 1.25× can't be perfect (see above): DS pixels keep an even size and their position,
   but some edges are blended over one screen pixel.
-* Widescreen stretches 2D layers by 1.2× and leaves 8-pixel bars.
-* The camera codes are for one release of Pokémon Black (IRBO, header CRC 8485). One of
-  them (0x021C1BF0) is untested.
+* Widescreen stretches 2D layers (text, menus, the battle HUD) by 1.2× and leaves 8-pixel
+  bars. Pokémon Black's battle sprites are squeezed back by its sprite fix; 2D sprites in
+  other games stay stretched.
+* The squeezed sprites are drawn 1/1.2 as wide by the DS itself, which drops one in six of
+  their pixel columns before the 3DS widens them again, so they lose a little detail.
+* The codes are for one release of Pokémon Black (IRBO, header CRC 8485). One camera code
+  (0x021C1BF0) is untested. All the codes were tested in DeSmuME, not yet with TWiLight
+  Menu++ on a 3DS.
 
 ## Credits
 

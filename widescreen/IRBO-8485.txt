@@ -1,14 +1,19 @@
 # Pokemon Black Version (USA, Europe) (NDSi Enhanced) - game code IRBO, header CRC 8485
 # 16:10 widescreen for TWiLight Menu++ (3DS, Luma3DS, TwlBg with TWPatch's 384x240 widescreen)
 #
-# Every line pair is "write if the expected value is there" (Action Replay):
+# Action Replay codes. The camera blocks only write if the expected value is there; the
+# sprite block writes its routine into unused memory and hooks it in only over the
+# original instructions.
 #   9XXXXXXX 0000VVVV  if u16 at XXXXXXX == VVVV
+#   5XXXXXXX VVVVVVVV  if u32 at XXXXXXX == VVVVVVVV
 #   1XXXXXXX 0000VVVV  write u16 VVVV to XXXXXXX
+#   0XXXXXXX VVVVVVVV  write u32 VVVVVVVV to XXXXXXX
+#   EXXXXXXX 000000NN  write the NN bytes on the following lines to XXXXXXX
 #   D2000000 00000000  end if
 # Aspect ratios are fx32 (1.0 = 0x1000): 0x1555 = 4:3, 0x199A = 1.6 = 16:10, x1.2 overall.
 # The 3DS shows the 256x192 frame 384 pixels wide, so the 3D world keeps its proportions
-# and you see 20% more of it to the left and right. 2D layers (text boxes, menus, sprites
-# drawn without the 3D camera) are stretched by the same 1.2x.
+# and you see 20% more of it to the left and right. 2D layers (text boxes, menus, the
+# battle HUD) are stretched by the same 1.2x; the last block fixes the battle sprites.
 
 # Field camera already in use (heap copy, from TWiLight Menu++'s IRBO-8485.bin).
 # Tested: widens the overworld and indoor maps.
@@ -33,9 +38,32 @@ D2000000 00000000
 
 # Battle camera literal, overlay 94 (call at 0x021F6E80, 26 deg FOV, aspect 1.35 -> 1.62)
 # Without this, battles stay 4:3 and look horizontally stretched on the wide screen.
-# Tested: read when a battle starts; the battle stage is widened (the Pokemon sprites and
-# HUD are 2D and stay 1.2x wide).
+# Tested: read when a battle starts; the battle stage is widened. The HUD stays 1.2x
+# wide (2D); the Pokemon and trainer sprites are fixed by the next block.
 # Overlays 97, 112, 135 and 215 map other data here; none holds 0x159A.
 921F6EB8 0000159A
 121F6EB8 000019EC
+D2000000 00000000
+
+# Battle sprites: the Pokemon and trainer sprites are drawn with a fixed 2D projection
+# at positions taken from the camera, so with the codes above they stand in the right
+# places but stay 4:3-wide, and look 1.2x too wide on the 3DS. This squeezes them to
+# 1/1.2 width around the point they stand on, keeping their shape. Only for sprites in
+# the 2D view (the 3D close-ups already follow the wide camera) while 3D is shown on the
+# upper screen (the 3DS does not stretch the lower one).
+# A 40-byte routine (source: IRBO-8485-sprites.s) goes into an unused SDK version string
+# at 0x02005060; the sprite matrix setup at 0x02015070 then calls it, but only if the
+# original instructions (0x2800980C) are still there.
+# Tested in DeSmuME through a whole battle: Snivy 36 -> 30 px wide (36 / 1.2 = 30) with
+# its centre unchanged, the trainers and Tepig likewise; close-ups and the Pokemon summary
+# screen are unchanged; with the factor set to 1.0 every frame matches the codes above alone.
+# Delete these 9 lines to leave the sprites stretched.
+E2005060 00000028
+2900990C 1C01D00F
+39B639B6 04098809
+210DD508 31550209
+60013804 03092101
+60016001 47702800
+52015070 2800980C
+02015070 FFF6F7EF
 D2000000 00000000
